@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#191a22" />
+    <link rel="icon" href="data:," />
+    <title>Rumblebound — Platform Fighter</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+        background: #191a22;
+        color: #f7f1e7;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink: #191a22;
+        --cream: #f7f1e7;
+        --muted: #aaa8b2;
+        --tan: #e6bd83;
+        --blue: #70c4d2;
+        --pink: #f28aa1;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse at 50% 45%, rgba(80, 68, 87, .25), transparent 55%),
+          var(--ink);
+      }
+
+      button { font: inherit; }
+
+      .screen {
+        position: relative;
+        display: none;
+        width: 100%;
+        min-height: 100vh;
+        padding: 34px clamp(20px, 5vw, 76px);
+        overflow: auto;
+      }
+
+      .screen.active { display: flex; }
+
+      .home {
+        align-items: center;
+        justify-content: center;
+      }
+
+      .home::before, .home::after {
+        position: absolute;
+        z-index: -1;
+        width: 260px;
+        height: 260px;
+        border: 1px solid rgba(247, 241, 231, .07);
+        border-radius: 50%;
+        content: "";
+      }
+
+      .home::before { top: 14%; left: 10%; }
+      .home::after { right: 9%; bottom: 8%; width: 180px; height: 180px; }
+
+      .home-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 2px minmax(0, 1fr);
+        align-items: center;
+        width: min(940px, 100%);
+        gap: clamp(24px, 6vw, 80px);
+      }
+
+      .home-line, .versus-line {
+        width: 2px;
+        height: 360px;
+        background: linear-gradient(transparent, rgba(247, 241, 231, .65) 18%, rgba(247, 241, 231, .65) 82%, transparent);
+      }
+
+      .home-copy { text-align: right; }
+      .eyebrow {
+        margin: 0 0 15px;
+        color: var(--tan);
+        font-size: .73rem;
+        font-weight: 700;
+        letter-spacing: .22em;
+        text-transform: uppercase;
+      }
+
+      h1, h2, h3, p { margin-top: 0; }
+      h1, h2, h3, .wordmark { font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif; }
+      h1 {
+        margin-bottom: 16px;
+        font-size: clamp(3rem, 8vw, 6.7rem);
+        line-height: .88;
+        letter-spacing: -.075em;
+      }
+
+      .wordmark { color: var(--tan); }
+      .home-copy p:last-child { color: var(--muted); line-height: 1.65; }
+      .home-menu { display: grid; gap: 14px; }
+
+      .menu-button {
+        position: relative;
+        width: min(310px, 100%);
+        padding: 18px 22px;
+        border: 1px solid rgba(25, 26, 34, .18);
+        border-radius: 14px;
+        background: var(--tan);
+        color: var(--ink);
+        cursor: pointer;
+        font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+        font-size: 1.08rem;
+        font-weight: 700;
+        text-align: left;
+        transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+      }
+
+      .menu-button::after {
+        position: absolute;
+        right: 20px;
+        content: "↗";
+        font-size: 1.15rem;
+      }
+
+      .menu-button:hover { transform: translateX(6px); box-shadow: 0 9px 28px #e6bd8333; background: #f0cd9b; }
+      .menu-button.secondary { background: transparent; border-color: #ffffff2a; color: var(--cream); }
+      .menu-button.secondary:hover { background: #ffffff0c; box-shadow: none; }
+
+      .corner-note {
+        position: absolute;
+        right: 30px;
+        bottom: 22px;
+        color: #85838d;
+        font-size: .72rem;
+        letter-spacing: .08em;
+      }
+
+      .select-screen {
+        align-items: stretch;
+        justify-content: center;
+        flex-direction: column;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: min(1120px, 100%);
+        margin: 0 auto 30px;
+      }
+
+      .back-button {
+        padding: 9px 13px;
+        border: 1px solid #ffffff25;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--cream);
+        cursor: pointer;
+      }
+
+      .back-button:hover { background: #ffffff12; }
+      .step-label { margin: 0; color: var(--muted); font-size: .76rem; letter-spacing: .16em; text-transform: uppercase; }
+      .select-title { margin: 0; font-size: clamp(1.7rem, 3vw, 2.4rem); text-align: center; }
+
+      .player-panels {
+        display: grid;
+        grid-template-columns: 1fr 2px 1fr;
+        align-items: stretch;
+        width: min(1120px, 100%);
+        margin: 0 auto;
+        gap: clamp(20px, 4vw, 48px);
+      }
+
+      .versus-line { align-self: center; height: 370px; }
+      .player-panel { min-width: 0; padding: 24px clamp(4px, 2vw, 24px); border-radius: 20px; }
+      .player-panel.player-one { background: linear-gradient(145deg, #70c4d214, #70c4d204); }
+      .player-panel.player-two { background: linear-gradient(215deg, #f28aa114, #f28aa104); }
+      .player-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+      .player-heading h2 { margin: 0; font-size: 1.15rem; }
+      .player-one .player-heading h2 { color: var(--blue); }
+      .player-two .player-heading h2 { color: var(--pink); }
+      .player-number { color: #aaa8b280; font-size: .78rem; font-weight: 700; }
+      .character-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+      .character-card {
+        display: flex;
+        min-height: 116px;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: 13px;
+        border: 1px solid #ffffff20;
+        border-radius: 14px;
+        background: #ffffff08;
+        color: var(--cream);
+        cursor: pointer;
+        text-align: left;
+        transition: transform .16s ease, border-color .16s ease, background .16s ease;
+      }
+
+      .character-card:hover { transform: translateY(-3px); background: #ffffff12; }
+      .player-one .character-card.selected { border-color: var(--blue); background: #70c4d21c; }
+      .player-two .character-card.selected { border-color: var(--pink); background: #f28aa11c; }
+      .character-avatar { display: grid; width: 46px; height: 46px; place-items: center; border-radius: 12px; background: #ffffff12; font-size: 1.55rem; }
+      .character-name { margin-top: 10px; font-size: .87rem; font-weight: 700; }
+      .character-class { color: var(--muted); font-size: .68rem; }
+
+      .select-footer { display: flex; justify-content: center; margin: 27px auto 0; }
+      .start-button {
+        min-width: 220px;
+        padding: 15px 26px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--tan);
+        color: var(--ink);
+        cursor: pointer;
+        font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+        font-size: 1rem;
+        font-weight: 700;
+        transition: transform .16s ease, opacity .16s ease;
+      }
+
+      .start-button:hover:not(:disabled) { transform: translateY(-2px); }
+      .start-button:disabled { cursor: not-allowed; opacity: .4; }
+
+      .battle-screen { align-items: center; justify-content: center; flex-direction: column; padding-top: 25px; padding-bottom: 25px; }
+      .battle-top { display: flex; align-items: center; justify-content: space-between; width: min(920px, 100%); margin-bottom: 18px; }
+      .battle-top h2 { margin: 0; font-size: 1.5rem; }
+      .fighter-label { color: var(--muted); font-size: .8rem; }
+      .fighter-label strong { color: var(--blue); }
+      .fighter-label.right strong { color: var(--pink); }
+      .arena-frame {
+        position: relative;
+        width: min(920px, 100%);
+        aspect-ratio: 16 / 8;
+        min-height: 280px;
+        overflow: hidden;
+        border: 1px solid #ffffff26;
+        border-radius: 19px;
+        background:
+          radial-gradient(ellipse at 50% 35%, #f6c98229, transparent 40%),
+          linear-gradient(#354052 0%, #55506a 63%, #292d3a 100%);
+        box-shadow: 0 24px 80px #0005;
+      }
+
+      .arena-sun { position: absolute; top: 15%; left: 50%; width: 100px; height: 100px; transform: translateX(-50%); border-radius: 50%; background: #f7cc8e; opacity: .82; box-shadow: 0 0 60px #f7cc8e55; }
+      .mountain { position: absolute; bottom: 25%; width: 0; height: 0; border-right: 180px solid transparent; border-bottom: 155px solid #414354; border-left: 180px solid transparent; }
+      .mountain.left { left: 3%; }
+      .mountain.right { right: 1%; transform: scale(.8); border-bottom-color: #383b4a; }
+      .platform {
+        position: absolute;
+        z-index: 2;
+        height: 15px;
+        border: 1px solid #f6d79a99;
+        border-radius: 8px;
+        background: linear-gradient(#f6d79a, #ba8e64);
+        box-shadow: 0 7px 17px #17192277;
+      }
+
+      .platform.main { right: 10%; bottom: 19%; left: 10%; height: 23px; border-radius: 10px; }
+      .platform.left { bottom: 45%; left: 21%; width: 23%; }
+      .platform.middle { bottom: 59%; left: 39%; width: 22%; }
+      .platform.right { right: 21%; bottom: 45%; width: 23%; }
+      .stage-name { position: absolute; z-index: 3; right: 16px; bottom: 13px; color: #fff9; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; }
+      .arena-placeholder { position: absolute; z-index: 3; top: 18px; left: 20px; color: #fff9; font-size: .7rem; letter-spacing: .13em; text-transform: uppercase; }
+      .fighter {
+        position: absolute;
+        z-index: 4;
+        bottom: calc(19% + 23px);
+        display: grid;
+        width: 42px;
+        height: 52px;
+        place-items: center;
+        border: 2px solid #fff9;
+        border-radius: 15px 15px 12px 12px;
+        box-shadow: 0 7px 14px #0005;
+        font-size: 1.4rem;
+        animation: bob 1.5s ease-in-out infinite;
+      }
+
+      .fighter.one { left: 28%; background: var(--blue); }
+      .fighter.two { right: 28%; background: var(--pink); animation-delay: .35s; }
+      .battle-controls { display: flex; justify-content: center; margin-top: 20px; }
+      .battle-controls .back-button { padding: 11px 18px; }
+
+      @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+      @media (max-width: 700px) {
+        body { overflow: auto; }
+        .screen { min-height: 100svh; }
+        .home-layout { grid-template-columns: 1fr; gap: 24px; }
+        .home-copy { text-align: center; }
+        .home-line { width: min(220px, 70%); height: 2px; margin: 0 auto; background: linear-gradient(90deg, transparent, #f7f1e799, transparent); }
+        .home-menu { justify-items: center; }
+        .menu-button { text-align: center; }
+        .menu-button::after { content: ""; }
+        .corner-note { display: none; }
+        .select-screen { justify-content: flex-start; }
+        .player-panels { grid-template-columns: 1fr; gap: 9px; }
+        .versus-line { width: 100%; height: 2px; background: linear-gradient(90deg, transparent, #f7f1e799, transparent); }
+        .player-panel { padding: 15px 8px; }
+        .player-heading { margin-bottom: 12px; }
+        .character-card { min-height: 88px; }
+        .character-avatar { width: 36px; height: 36px; font-size: 1.25rem; }
+        .character-name { margin-top: 6px; }
+        .arena-frame { min-height: 250px; aspect-ratio: 4 / 3; }
+        .mountain { transform: scale(.65); transform-origin: bottom; }
+        .mountain.right { transform: scale(.55); }
+        .fighter.one { left: 22%; }
+        .fighter.two { right: 22%; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="screen home active" id="home-screen" aria-labelledby="home-title">
+        <div class="home-layout">
+          <div class="home-copy">
+            <p class="eyebrow">A tiny platform fighter</p>
+            <h1 id="home-title"><span class="wordmark">RUMBLE</span><br />BOUND</h1>
+            <p>Pick your fighter.<br />Meet in the middle.</p>
+          </div>
+          <div class="home-line" aria-hidden="true"></div>
+          <nav class="home-menu" aria-label="Main menu">
+            <button class="menu-button" data-screen="select-screen">Battle</button>
+            <button class="menu-button secondary" type="button" data-coming-soon>How to play</button>
+            <button class="menu-button secondary" type="button" data-coming-soon>Settings</button>
+          </nav>
+        </div>
+        <span class="corner-note">LOCAL PLAY · PROTOTYPE 01</span>
+      </section>
+
+      <section class="screen select-screen" id="select-screen" aria-labelledby="select-title">
+        <header class="topbar">
+          <button class="back-button" data-screen="home-screen">← Menu</button>
+          <p class="step-label">01 / Fighter select</p>
+        </header>
+        <h1 class="select-title" id="select-title">Choose your fighter</h1>
+        <div class="player-panels">
+          <section class="player-panel player-one" aria-label="Player one character selection">
+            <div class="player-heading"><h2>Player One</h2><span class="player-number">P1</span></div>
+            <div class="character-grid" data-player="one"></div>
+          </section>
+          <div class="versus-line" aria-hidden="true"></div>
+          <section class="player-panel player-two" aria-label="Player two character selection">
+            <div class="player-heading"><h2>Player Two</h2><span class="player-number">P2</span></div>
+            <div class="character-grid" data-player="two"></div>
+          </section>
+        </div>
+        <div class="select-footer">
+          <button class="start-button" id="start-match" disabled>Choose both fighters</button>
+        </div>
+      </section>
+
+      <section class="screen battle-screen" id="battle-screen" aria-labelledby="battle-title">
+        <header class="battle-top">
+          <span class="fighter-label"><strong id="battle-player-one">Player One</strong> · P1</span>
+          <h2 id="battle-title">The First Arena</h2>
+          <span class="fighter-label right"><strong id="battle-player-two">Player Two</strong> · P2</span>
+        </header>
+        <div class="arena-frame" role="img" aria-label="A placeholder arena with a main stage and three floating platforms">
+          <span class="arena-placeholder">Arena preview · map art coming soon</span>
+          <div class="arena-sun"></div>
+          <div class="mountain left"></div>
+          <div class="mountain right"></div>
+          <div class="platform left"></div>
+          <div class="platform middle"></div>
+          <div class="platform right"></div>
+          <div class="platform main"></div>
+          <div class="fighter one" id="fighter-one" aria-hidden="true">✦</div>
+          <div class="fighter two" id="fighter-two" aria-hidden="true">✦</div>
+          <span class="stage-name">Stage 01 · The Overlook</span>
+        </div>
+        <div class="battle-controls">
+          <button class="back-button" data-screen="select-screen">← Back to fighter select</button>
+        </div>
+      </section>
+    </main>
+    <script>
+      const characters = [
+        { name: "Nova", role: "The trailblazer", icon: "☄" },
+        { name: "Moss", role: "The steadfast", icon: "❋" },
+        { name: "Pip", role: "The quickstep", icon: "✦" },
+        { name: "Bruno", role: "The powerhouse", icon: "⬟" },
+      ];
+      const selections = { one: null, two: null };
+      const startButton = document.querySelector("#start-match");
+
+      document.querySelectorAll("[data-screen]").forEach((button) => {
+        button.addEventListener("click", () => showScreen(button.dataset.screen));
+      });
+
+      document.querySelectorAll("[data-coming-soon]").forEach((button) => {
+        button.addEventListener("click", () => {
+          button.animate(
+            [{ transform: "translateX(0)" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(0)" }],
+            { duration: 220 }
+          );
+        });
+      });
+
+      document.querySelectorAll(".character-grid").forEach((grid) => {
+        const player = grid.dataset.player;
+        characters.forEach((character) => {
+          const button = document.createElement("button");
+          button.className = "character-card";
+          button.type = "button";
+          button.setAttribute("aria-pressed", "false");
+          button.innerHTML = `<span class="character-avatar" aria-hidden="true">${character.icon}</span><span class="character-name">${character.name}</span><span class="character-class">${character.role}</span>`;
+          button.addEventListener("click", () => {
+            selections[player] = character;
+            grid.querySelectorAll(".character-card").forEach((card) => {
+              card.classList.remove("selected");
+              card.setAttribute("aria-pressed", "false");
+            });
+            button.classList.add("selected");
+            button.setAttribute("aria-pressed", "true");
+            updateStartButton();
+          });
+          grid.append(button);
+        });
+      });
+
+      function updateStartButton() {
+        const ready = selections.one && selections.two;
+        startButton.disabled = !ready;
+        startButton.textContent = ready ? "Start match →" : "Choose both fighters";
+      }
+
+      startButton.addEventListener("click", () => {
+        if (!selections.one || !selections.two) return;
+        document.querySelector("#battle-player-one").textContent = selections.one.name;
+        document.querySelector("#battle-player-two").textContent = selections.two.name;
+        document.querySelector("#fighter-one").textContent = selections.one.icon;
+        document.querySelector("#fighter-two").textContent = selections.two.icon;
+        showScreen("battle-screen");
+      });
+
+      function showScreen(id) {
+        document.querySelectorAll(".screen").forEach((screen) => {
+          screen.classList.toggle("active", screen.id === id);
+        });
+      }
+    </script>
+  </body>
+</html>
